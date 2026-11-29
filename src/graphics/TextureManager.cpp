@@ -2,7 +2,9 @@
 
 auto TextureManager::unload(std::string_view path) -> void
 {
-    m_textures.erase(path);
+    // Heterogeneous erase(string_view) is C++23 and not in libc++ yet; find() is.
+    if (auto it { m_textures.find(path) }; it != m_textures.end())
+        m_textures.erase(it);
 }
 
 auto TextureManager::clear() -> void

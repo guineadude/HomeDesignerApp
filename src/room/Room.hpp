@@ -108,12 +108,12 @@ private:
     }
     [[nodiscard]] static auto footprintCells(PlacementPosition position, FurnitureFootprint footprint)
     {
-        return std::views::cartesian_product(
-                std::views::iota(0, footprint.depth),
-                std::views::iota(0, footprint.width))
-            | std::views::transform([position](auto rc) {
-                auto [r, c] = rc;
-                return PlacementPosition{position.column + c, position.row + r};
+        // Row-major walk over the footprint: index i -> (row i / width, column i % width).
+        // (Avoids std::views::cartesian_product, which libc++ doesn't implement yet.)
+        const auto width = footprint.width;
+        return std::views::iota(0, footprint.depth * width)
+            | std::views::transform([position, width](auto i) {
+                return PlacementPosition{position.column + i % width, position.row + i / width};
             });
     }
 

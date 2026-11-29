@@ -67,11 +67,17 @@ add_custom_command(TARGET HomeDesignerApp POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
         "${CMAKE_SOURCE_DIR}/assets"
         "$<TARGET_FILE_DIR:HomeDesignerApp>/assets"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:HomeDesignerApp>
-        $<TARGET_FILE_DIR:HomeDesignerApp>
-    COMMAND_EXPAND_LISTS
 )
+# Copy SDL DLLs next to the exe on Windows. On other platforms TARGET_RUNTIME_DLLS is
+# empty, which would leave copy_if_different with only a destination and fail.
+if(WIN32)
+    add_custom_command(TARGET HomeDesignerApp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_RUNTIME_DLLS:HomeDesignerApp>
+            $<TARGET_FILE_DIR:HomeDesignerApp>
+        COMMAND_EXPAND_LISTS
+    )
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set_target_properties(HomeDesignerApp PROPERTIES
