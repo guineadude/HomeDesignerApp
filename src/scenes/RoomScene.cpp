@@ -5,7 +5,6 @@
 #include "core/Isometric.hpp"
 
 #include <cstddef>
-#include <ranges>
 #include <set>
 #include <string>
 
@@ -58,9 +57,8 @@ auto RoomScene::renderUI(SDL_Renderer* renderer, const UIManager& uiManager) con
 
 auto RoomScene::drawTiles(SDL_Renderer *renderer, SDL_FPoint screenSize) const -> void
 {
-    for (auto [row, column] : std::views::cartesian_product(
-        std::views::iota(0, m_room.getDepth()),
-        std::views::iota(0, m_room.getWidth())))
+    for (int row = 0; row < m_room.getDepth(); ++row)
+    for (int column = 0; column < m_room.getWidth(); ++column)
     {
         const auto floorType{m_room.getFloorTile(GridPosition{column, row}).type};
         const auto* floorTexture{m_textureManager.get(FloorTextures::pathFor(floorType))};
