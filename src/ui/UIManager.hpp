@@ -14,7 +14,6 @@ class UIManager
 {
 public:
 
-
     auto init(int windowHeight, int windowWidth, SDL_Renderer* renderer, TextRenderer& textRenderer) -> bool
     {
         try
