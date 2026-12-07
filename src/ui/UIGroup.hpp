@@ -10,7 +10,7 @@
 
 using UIElement = std::variant<Window, ScrollBar, Button, Label, Image>;
 
-struct UIWrapper
+struct UIGroup
 {
     std::vector<UIElement> elements;
     std::size_t zOrder {}; // default z-order

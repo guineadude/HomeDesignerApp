@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <ranges>
 
-auto UIManager::renderWrappers(SDL_Renderer* renderer) const -> void
+auto UIManager::renderGroups(SDL_Renderer* renderer) const -> void
 {
     const auto renderElement = [&](const auto& el)
     {
@@ -15,10 +15,10 @@ auto UIManager::renderWrappers(SDL_Renderer* renderer) const -> void
         }, el);
     };
 
-    for (const auto& [name, wrapper] : m_wrappers)
+    for (const auto& [name, group] : m_groups)
     {
-        if(!wrapper.visible) continue;
-        for (const auto& el : wrapper.elements)
+        if(!group.visible) continue;
+        for (const auto& el : group.elements)
         {
             renderElement(el);
         }
@@ -31,11 +31,11 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
     const bool isDown{e.type == SDL_EVENT_MOUSE_BUTTON_DOWN};
 
     // highest z first
-    for (auto& [key, wrapper] : m_wrappers | std::views::reverse)
+    for (auto& [key, group] : m_groups | std::views::reverse)
     {
-        if(!wrapper.visible) continue;
+        if(!group.visible) continue;
 
-        for (auto& el : wrapper.elements)
+        for (auto& el : group.elements)
         {
             std::visit([&](auto& element)
             {
@@ -64,32 +64,32 @@ auto UIManager::handleHover(const SDL_MouseMotionEvent& e) -> void
     };
 
     // highest z first
-    for (auto& [key, wrapper] : m_wrappers | std::views::reverse)
+    for (auto& [key, group] : m_groups | std::views::reverse)
     {
-        if(!wrapper.visible) continue;
+        if(!group.visible) continue;
         
-        for (auto& el : wrapper.elements)
+        for (auto& el : group.elements)
         {
             updateHover(el);
         }
     }
 }
 
-auto UIManager::toggleWrapper(const std::string& name) -> void
+auto UIManager::toggleGroup(const std::string& name) -> void
 {
-    if(auto* w = getWrapper(name))
+    if(auto* w = getGroup(name))
         w->visible = !w->visible;
 }
 
-auto UIManager::getWrapper(const std::string& name) const -> const UIWrapper*
+auto UIManager::getGroup(const std::string& name) const -> const UIGroup*
 {
-    const auto it { std::ranges::find_if(m_wrappers,
+    const auto it { std::ranges::find_if(m_groups,
         [&name](const auto& entry) { return entry.first.second == name; }) };
-    return it != m_wrappers.end() ? &it->second : nullptr;
+    return it != m_groups.end() ? &it->second : nullptr;
 }
-auto UIManager::getWrapper(const std::string& name) -> UIWrapper*
+auto UIManager::getGroup(const std::string& name) -> UIGroup*
 {
-    const auto it { std::ranges::find_if(m_wrappers,
+    const auto it { std::ranges::find_if(m_groups,
         [&name](const auto& entry) { return entry.first.second == name; }) };
-    return it != m_wrappers.end() ? &it->second : nullptr;
+    return it != m_groups.end() ? &it->second : nullptr;
 }

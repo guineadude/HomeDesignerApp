@@ -52,7 +52,7 @@ auto RoomScene::render(SDL_Renderer* renderer) const -> void
 
 auto RoomScene::renderUI(SDL_Renderer* renderer, const UIManager& uiManager) const -> void
 {
-    uiManager.renderWrappers(renderer);
+    uiManager.renderGroups(renderer);
 }
 
 auto RoomScene::drawTiles(SDL_Renderer *renderer, SDL_FPoint screenSize) const -> void

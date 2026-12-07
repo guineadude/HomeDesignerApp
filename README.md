@@ -69,7 +69,7 @@ src/
   room/             Room model, tiles, floor/wall texture tables, build instructions
     placement/      Sub-tile placement grid and cell types
   scenes/           RoomScene (rendering + input for a room) and Camera
-  ui/               UIManager, UIWrapper and the UI asset catalogue
+  ui/               UIManager, UIGroup and the UI asset catalogue
     elements/       Individual UI elements: Button, Window, Label, Image, ...
 assets/
   UI/               UI sprite sheets (16x16, 32x32, 48x48)

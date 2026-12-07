@@ -1,13 +1,13 @@
 #pragma once
 
 #include <map>
-#include "ui/UIWrapper.hpp"
+#include "ui/UIGroup.hpp"
 #include "graphics/TextRenderer.hpp"
 #include "debug/Debug.hpp"
 
 namespace UI
 {
-    using WrapperKey = std::pair<std::size_t, std::string>;
+    using GroupKey = std::pair<std::size_t, std::string>;
 }
 
 class UIManager
@@ -19,7 +19,7 @@ public:
         try
         {
         // --- catalogue panel: window + title ---
-        UIWrapper cataloguePanelWrapper {};
+        UIGroup cataloguePanelGroup {};
             
             constexpr std::string_view buttonTexturePath {"assets/UI/16x16/Modern_UI_Style_1.png"};
             constexpr float windowPanelMargin {6.0f};
@@ -33,7 +33,7 @@ public:
 
             constexpr UI::NineSlice windowPanelNineSlice { .left = 6.0f, .right = 6.0f, .top = 6.0f, .bottom = 6.0f, .scale = 4.0f };
 
-            cataloguePanelWrapper.elements.emplace_back(std::in_place_type<Window>,
+            cataloguePanelGroup.elements.emplace_back(std::in_place_type<Window>,
                 WindowConfig{
                     .position    = SDL_FPoint{ .x = windowPanelBounds.x, .y = windowPanelBounds.y },
                     .bounds      = windowPanelBounds,
@@ -43,12 +43,12 @@ public:
                     .nineSlice   = windowPanelNineSlice,
                 },
                 renderer);
-            cataloguePanelWrapper.zOrder = 0;
-            cataloguePanelWrapper.visible = false;
+            cataloguePanelGroup.zOrder = 0;
+            cataloguePanelGroup.visible = false;
 
             constexpr float titleTopPadding {16.0f};
             constexpr float titleHeight     {48.0f};
-            cataloguePanelWrapper.elements.emplace_back(std::in_place_type<Label>,
+            cataloguePanelGroup.elements.emplace_back(std::in_place_type<Label>,
                 LabelConfig{
                     .text      = "Catalogue",
                     .pointSize = 30.0f,
@@ -61,8 +61,8 @@ public:
                     },
                 },
                 textRenderer);
-            cataloguePanelWrapper.zOrder = 0;
-            cataloguePanelWrapper.visible = false;
+            cataloguePanelGroup.zOrder = 0;
+            cataloguePanelGroup.visible = false;
 
             // --- catalogue scroll bar: right edge of the panel, below the title ---
             // sprites are 5x18 px with a 1px border, so the track can stretch to any height
@@ -83,7 +83,7 @@ public:
             constexpr SDL_FRect thumbHoveredSource { .x = 325.0f, .y = 79.0f, .w = 5.0f, .h = 18.0f }; // mid
             constexpr SDL_FRect thumbPressedSource { .x = 325.0f, .y = 79.0f, .w = 5.0f, .h = 18.0f }; // mid
             constexpr SDL_FRect trackSource        { .x = 341.0f, .y = 79.0f, .w = 5.0f, .h = 18.0f }; // dark
-            cataloguePanelWrapper.elements.emplace_back(std::in_place_type<ScrollBar>,
+            cataloguePanelGroup.elements.emplace_back(std::in_place_type<ScrollBar>,
                 ScrollBarConfig{
                     .thumbBounds      = SDL_FRect{ .x = trackBounds.x, .y = trackBounds.y,
                                                    .w = scrollBarWidth, .h = thumbHeight },
@@ -101,23 +101,23 @@ public:
                 },
                 renderer);
 
-            addWrapper("cataloguePanel", 0, std::move(cataloguePanelWrapper));
+            addGroup("cataloguePanel", 0, std::move(cataloguePanelGroup));
 
         // --- catalogue button: the cart button on its own ---
-        UIWrapper catalogueButtonWrapper {};
+        UIGroup catalogueButtonGroup {};
             
             constexpr float cartButtonScale {4.0f};
             constexpr SDL_FRect cartNormalSource  { .x = 864.0f, .y = 271.0f, .w = 16.0f, .h = 17.0f };
             constexpr SDL_FRect cartHoveredSource { .x = 880.0f, .y = 271.0f, .w = 16.0f, .h = 17.0f };
             constexpr SDL_FRect cartPressedSource { .x = 896.0f, .y = 271.0f, .w = 16.0f, .h = 17.0f };
-            catalogueButtonWrapper.elements.emplace_back(std::in_place_type<Button>,
+            catalogueButtonGroup.elements.emplace_back(std::in_place_type<Button>,
                 ButtonConfig{
                     .position    = SDL_FPoint{ .x = 6.0f, .y = 6.0f },
                     .bounds      = SDL_FRect{ .x = 16.0f, .y = 16.0f,
                                             .w = cartNormalSource.w * cartButtonScale,
                                             .h = cartNormalSource.h * cartButtonScale },
-                    .onClick     = { [&]{ toggleWrapper("cataloguePanel");
-                                        toggleWrapper("catalogueLabel"); } },
+                    .onClick     = { [&]{ toggleGroup("cataloguePanel");
+                                        toggleGroup("catalogueLabel"); } },
                     .texturePath = std::string{buttonTexturePath},
                     .sources     = {
                         .normal  = cartNormalSource,
@@ -126,10 +126,10 @@ public:
                     },
                 },
                 renderer);
-            catalogueButtonWrapper.zOrder = 0;
-            catalogueButtonWrapper.visible = true;
+            catalogueButtonGroup.zOrder = 0;
+            catalogueButtonGroup.visible = true;
                 
-            addWrapper("catalogueButton", 0, std::move(catalogueButtonWrapper));
+            addGroup("catalogueButton", 0, std::move(catalogueButtonGroup));
         }
         catch (const std::exception& e)
         {
@@ -139,21 +139,21 @@ public:
         return true;
     }    
     
-    auto addWrapper(const std::string& name, std::size_t z, UIWrapper w) -> void 
-        { m_wrappers.emplace(UI::WrapperKey{z, name}, std::move(w)); }
+    auto addGroup(const std::string& name, std::size_t z, UIGroup w) -> void 
+        { m_groups.emplace(UI::GroupKey{z, name}, std::move(w)); }
 
-    [[nodiscard]] auto getWrapper(const std::string& name) const -> const UIWrapper*;
-    [[nodiscard]] auto getWrapper(const std::string& name) -> UIWrapper*;
+    [[nodiscard]] auto getGroup(const std::string& name) const -> const UIGroup*;
+    [[nodiscard]] auto getGroup(const std::string& name) -> UIGroup*;
     
-    auto renderWrappers(SDL_Renderer* renderer) const -> void;
-    auto toggleWrapper(const std::string& name) -> void;
+    auto renderGroups(SDL_Renderer* renderer) const -> void;
+    auto toggleGroup(const std::string& name) -> void;
 
     auto handleHover(const SDL_MouseMotionEvent& e) -> void;
     auto handleMouseButton(const SDL_MouseButtonEvent& e) -> void;
     
     auto clear() -> void 
-        { m_wrappers.clear(); }
+        { m_groups.clear(); }
 private:
 
-    std::map<UI::WrapperKey, UIWrapper> m_wrappers {};
+    std::map<UI::GroupKey, UIGroup> m_groups {};
 };
