@@ -34,6 +34,7 @@ public:
             constexpr UI::NineSlice windowPanelNineSlice { .left = 6.0f, .right = 6.0f, .top = 6.0f, .bottom = 6.0f, .scale = 4.0f };
 
             cataloguePanelGroup.elements.emplace_back(std::in_place_type<Window>,
+                cataloguePanelGroup.elements.size(),
                 WindowConfig{
                     .position    = SDL_FPoint{ .x = windowPanelBounds.x, .y = windowPanelBounds.y },
                     .bounds      = windowPanelBounds,
@@ -49,6 +50,7 @@ public:
             constexpr float titleTopPadding {16.0f};
             constexpr float titleHeight     {48.0f};
             cataloguePanelGroup.elements.emplace_back(std::in_place_type<Label>,
+                cataloguePanelGroup.elements.size(),
                 LabelConfig{
                     .text      = "Catalogue",
                     .pointSize = 30.0f,
@@ -84,6 +86,7 @@ public:
             constexpr SDL_FRect thumbPressedSource { .x = 325.0f, .y = 79.0f, .w = 5.0f, .h = 18.0f }; // mid
             constexpr SDL_FRect trackSource        { .x = 341.0f, .y = 79.0f, .w = 5.0f, .h = 18.0f }; // dark
             cataloguePanelGroup.elements.emplace_back(std::in_place_type<ScrollBar>,
+                cataloguePanelGroup.elements.size(),
                 ScrollBarConfig{
                     .thumbBounds      = SDL_FRect{ .x = trackBounds.x, .y = trackBounds.y,
                                                    .w = scrollBarWidth, .h = thumbHeight },
@@ -111,6 +114,7 @@ public:
             constexpr SDL_FRect cartHoveredSource { .x = 880.0f, .y = 271.0f, .w = 16.0f, .h = 17.0f };
             constexpr SDL_FRect cartPressedSource { .x = 896.0f, .y = 271.0f, .w = 16.0f, .h = 17.0f };
             catalogueButtonGroup.elements.emplace_back(std::in_place_type<Button>,
+                catalogueButtonGroup.elements.size(),
                 ButtonConfig{
                     .position    = SDL_FPoint{ .x = 6.0f, .y = 6.0f },
                     .bounds      = SDL_FRect{ .x = 16.0f, .y = 16.0f,

@@ -23,8 +23,9 @@ struct WindowConfig
 class Window : public UI::Element
 {
 public:
-    Window(WindowConfig cfg, SDL_Renderer* renderer)
-    : m_bounds(cfg.bounds),
+    Window(std::size_t index, WindowConfig cfg, SDL_Renderer* renderer)
+    : UI::Element(index),
+    m_bounds(cfg.bounds),
     m_sourceRect(cfg.sourceRect),
     m_pos(cfg.position),
     click(std::move(cfg.onClick)),

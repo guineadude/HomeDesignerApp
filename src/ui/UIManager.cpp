@@ -20,16 +20,19 @@ namespace
         std::visit([&](const auto& element) { element.render(renderer); }, el);
     }
 
-    // Pre-order walk (parent first, then children in order). A hidden element skips its whole subtree.
-    // Group is UIGroup or const UIGroup, so this serves both const and mutating callers.
     template <typename Group, typename Fn>
     auto walkVisibleSubtree(Group& group, std::size_t index, Fn&& visit) -> void
     {
         auto& el { group.elements[index] };
         const auto& base { asElement(el) };
         if (!base.getStyle().visible) return;
+        // if the element is not visible, we skip it and its entire subtree
 
+        // visit the current element before its children to maintain pre-order traversal
         visit(el);
+
+        // walk all visible children of this element recursively
+
         for (const auto child : base.getHierarchy().children)
             walkVisibleSubtree(group, child, visit);
     }
@@ -37,23 +40,26 @@ namespace
     template <typename Group, typename Fn>
     auto walkVisibleTrees(Group& group, Fn&& visit) -> void
     {
+        // iterate over all elements in the group
         for (std::size_t i {}; i < group.elements.size(); ++i)
-            if (!asElement(group.elements[i]).hasParent())
-                walkVisibleSubtree(group, i, visit);
+            if (!asElement(group.elements[i]).hasParent()) // only consider root elements that have no parent (root)
+                walkVisibleSubtree(group, i, visit); // walk the visible subtree starting from this root element
+
     }
 
-    // Topmost visible element under the mouse: highest group first, then reverse draw order
-    // (the last element drawn is on top). Returns nullptr if nothing is hit.
     template <typename Groups>
     auto findTopmostHit(Groups& groups, const SDL_FPoint& mousePos) -> const UIElement*
     {
+        // iterate over groups in reverse order to respect z-order (topmost groups first)
         for (auto& [key, group] : groups | std::views::reverse)
         {
             if (!group.visible) continue;
 
             std::vector<const UIElement*> drawn {};
+            // collect all visible elements in draw order for this group, ordered from back to front (first drawn = bottommost in zorder)
             walkVisibleTrees(group, [&drawn](const UIElement& el) { drawn.push_back(&el); });
 
+            // find the topmost hit element by checking in reverse draw order (last drawn = topmost in zorder)
             for (const auto* el : drawn | std::views::reverse)
             {
                 const bool hit { std::visit([&](const auto& element)
@@ -79,9 +85,8 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
     const SDL_FPoint mousePos{e.x, e.y};
     const bool isDown{e.type == SDL_EVENT_MOUSE_BUTTON_DOWN};
 
-    // only the topmost element under the mouse counts as hit; everyone else is told "no hit"
-    // so they can still reset their pressed state on release
-    const UIElement* const topmost { findTopmostHit(std::as_const(m_groups), mousePos) };
+    // only the topmost element under the mouse counts as hit
+    const UIElement* const topmost { findTopmostHit(m_groups, mousePos) };
 
     for (auto& [key, group] : m_groups)
     {
@@ -90,6 +95,7 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
         for (auto& el : group.elements)
         {
             const bool hit { &el == topmost };
+
             std::visit([&](auto& element)
             {
                 if(isDown)

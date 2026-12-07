@@ -34,8 +34,9 @@ struct ButtonConfig
 class Button : public UI::Element
 {
 public:
-    Button(ButtonConfig config, SDL_Renderer* renderer)
-    : m_sources{ config.sources.normal, config.sources.hovered, config.sources.pressed },
+    Button(std::size_t index, ButtonConfig config, SDL_Renderer* renderer)
+    : UI::Element(index),
+      m_sources{ config.sources.normal, config.sources.hovered, config.sources.pressed },
       m_click(std::move(config.onClick)),
       m_bounds(config.bounds)
     {

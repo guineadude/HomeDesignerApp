@@ -38,8 +38,9 @@ struct ScrollBarConfig
 class ScrollBar : public UI::Element
 {
 public:
-    ScrollBar(ScrollBarConfig cfg, SDL_Renderer* renderer)
-     : m_thumbBounds(cfg.thumbBounds)
+    ScrollBar(std::size_t index, ScrollBarConfig cfg, SDL_Renderer* renderer)
+     : UI::Element(index)
+     , m_thumbBounds(cfg.thumbBounds)
      , m_trackBounds(cfg.trackBounds)
      , m_thumbSources { cfg.sources.normal, cfg.sources.hovered, cfg.sources.pressed } 
      , m_trackSource(cfg.trackSource)

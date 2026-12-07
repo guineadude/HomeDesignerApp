@@ -21,8 +21,9 @@ struct LabelConfig
 class Label : public UI::Element
 {
 public:
-    Label(LabelConfig config, TextRenderer& textRenderer)
-    : m_pos(config.position),
+    Label(std::size_t index, LabelConfig config, TextRenderer& textRenderer)
+    : UI::Element(index),
+      m_pos(config.position),
       m_text(textRenderer.createText(config.text, config.pointSize, config.color))
     {
         if(!m_text)

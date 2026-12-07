@@ -28,7 +28,7 @@ namespace UI
     class Element
     {
         public:
-        Element(std::size_t index) : m_index(index) {}
+        explicit Element(std::size_t index) : m_index(index) {}
         //layout and style getters
         [[nodiscard]] auto getStyle() const -> const Style& { return m_style; }
         [[nodiscard]] auto getLayout() const -> const Layout& { return m_layout; }
@@ -48,7 +48,7 @@ namespace UI
         auto setIndex(std::size_t index) -> void { m_index = index; }
         //hierarchy modifiers
         auto addChild(UI::Element& child) -> void {
-            m_hierarchy.children.push_back(getIndex());
+            m_hierarchy.children.push_back(child.getIndex());
             child.setParent(m_index);
         }
         //layout modifiers
