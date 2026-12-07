@@ -40,3 +40,10 @@ xcuserdata/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Claude Code (local agents, settings)
+.claude/
+
+# clangd (index cache and local config)
+.cache/
+.clangd
