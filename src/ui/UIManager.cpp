@@ -1,26 +1,48 @@
 #include "ui/UIManager.hpp"
 #include "core/HitTest.hpp"
 #include "core/Collision.hpp"
+#include "ui/elements/UIBase.hpp"
 
 #include <algorithm>
 #include <ranges>
 
+namespace
+{
+    auto asElement(const UIElement& el) -> const UI::Element&
+    {
+        return std::visit([](const auto& e) -> const UI::Element& { return e; }, el);
+    }
+
+    auto renderElement(const UIElement& el, SDL_Renderer* renderer) -> void
+    {
+        std::visit([&](const auto& element) { element.render(renderer); }, el);
+    }
+}
+
+//TODO pass a RenderContext { clip, visible } down the tree (by const&):
+//     - return early if !ctx.visible or style hidden (skips the whole subtree)
+//     - SDL_SetRenderClipRect to ctx.clip, then render this element
+//     - child ctx: clip = intersect(ctx.clip, bounds), visible = ctx.visible && style.visible
+//     - roots start with the full window rect; reset the clip (nullptr) after the pass
+//     element render() functions take the RenderContext, not the Hierarchy
+auto UIManager::renderTree(const UIGroup& group, std::size_t index, SDL_Renderer* renderer) const -> void
+{
+    const auto& el { group.elements[index] };
+    renderElement(el, renderer); // parent first, so children draw on top
+
+    for (const auto child : asElement(el).getChildren())
+        renderTree(group, child, renderer);
+}
+
 auto UIManager::renderGroups(SDL_Renderer* renderer) const -> void
 {
-    const auto renderElement = [&](const auto& el)
-    {
-        std::visit([&](const auto& element)
-        {
-            element.render(renderer);
-        }, el);
-    };
-
     for (const auto& [name, group] : m_groups)
     {
         if(!group.visible) continue;
-        for (const auto& el : group.elements)
+        for (std::size_t i {}; i < group.elements.size(); ++i)
         {
-            renderElement(el);
+            if(!asElement(group.elements[i]).getParent()) // roots only; renderTree draws the rest
+                renderTree(group, i, renderer);
         }
     }
 }

@@ -1,8 +1,9 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include "ui/elements/UIBase.hpp"
 
-class Image
+class Image : public UI::Element
 {
 public:
     [[nodiscard]] auto load([[maybe_unused]] SDL_Renderer* renderer) -> bool

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include "ui/elements/UIBase.hpp"
 #include "graphics/Texture.hpp"
 #include <string>
 #include <functional>
@@ -19,7 +20,7 @@ struct WindowConfig
 };
 
 
-class Window
+class Window : public UI::Element
 {
 public:
     Window(WindowConfig cfg, SDL_Renderer* renderer)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include "ui/elements/UIBase.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <cmath>
 #include <optional>
@@ -17,7 +18,7 @@ struct LabelConfig
     std::optional<SDL_FRect> centerIn {};   // if set, text is centered in this rect and position is ignored
 };
 
-class Label
+class Label : public UI::Element
 {
 public:
     Label(LabelConfig config, TextRenderer& textRenderer)

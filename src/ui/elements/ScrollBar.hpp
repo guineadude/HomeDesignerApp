@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include "ui/elements/UIBase.hpp"
 #include <functional>
 #include <array>
 #include <optional>
@@ -34,7 +35,7 @@ struct ScrollBarConfig
     std::optional<UI::NineSlice> nineSlice {};   // applied to both track and thumb
 };
 
-class ScrollBar
+class ScrollBar : public UI::Element
 {
 public:
     ScrollBar(ScrollBarConfig cfg, SDL_Renderer* renderer)

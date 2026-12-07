@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include "ui/elements/UIBase.hpp"
 #include <functional>
 #include "graphics/Texture.hpp"
 #include <string>
@@ -30,7 +31,7 @@ struct ButtonConfig
     } sources {};
 };
 
-class Button
+class Button : public UI::Element
 {
 public:
     Button(ButtonConfig config, SDL_Renderer* renderer)
