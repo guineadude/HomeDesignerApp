@@ -10,6 +10,7 @@
 
 namespace
 {
+    // get the underlying UI::Element from a UIElement variant
     auto asElement(const UIElement& el) -> const UI::Element&
     {
         return std::visit([](const auto& e) -> const UI::Element& { return e; }, el);
@@ -88,12 +89,14 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
     // only the topmost element under the mouse counts as hit
     const UIElement* const topmost { findTopmostHit(m_groups, mousePos) };
 
+    //for each group
     for (auto& [key, group] : m_groups)
     {
         if(!group.visible) continue;
 
         for (auto& el : group.elements)
         {
+            // flag whether this element was hit by the mouse; only the topmost element under the mouse will have hit == true, all others will be false
             const bool hit { &el == topmost };
 
             std::visit([&](auto& element)
