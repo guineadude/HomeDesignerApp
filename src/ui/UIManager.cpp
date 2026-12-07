@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <ranges>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -17,21 +19,50 @@ namespace
     {
         std::visit([&](const auto& element) { element.render(renderer); }, el);
     }
-}
 
-//TODO pass a RenderContext { clip, visible } down the tree (by const&):
-//     - return early if !ctx.visible or style hidden (skips the whole subtree)
-//     - SDL_SetRenderClipRect to ctx.clip, then render this element
-//     - child ctx: clip = intersect(ctx.clip, bounds), visible = ctx.visible && style.visible
-//     - roots start with the full window rect; reset the clip (nullptr) after the pass
-//     element render() functions take the RenderContext, not the Hierarchy
-auto UIManager::renderTree(const UIGroup& group, std::size_t index, SDL_Renderer* renderer) const -> void
-{
-    const auto& el { group.elements[index] };
-    renderElement(el, renderer); // parent first, so children draw on top
+    // Pre-order walk (parent first, then children in order). A hidden element skips its whole subtree.
+    // Group is UIGroup or const UIGroup, so this serves both const and mutating callers.
+    template <typename Group, typename Fn>
+    auto walkVisibleSubtree(Group& group, std::size_t index, Fn&& visit) -> void
+    {
+        auto& el { group.elements[index] };
+        const auto& base { asElement(el) };
+        if (!base.getStyle().visible) return;
 
-    for (const auto child : asElement(el).getChildren())
-        renderTree(group, child, renderer);
+        visit(el);
+        for (const auto child : base.getHierarchy().children)
+            walkVisibleSubtree(group, child, visit);
+    }
+
+    template <typename Group, typename Fn>
+    auto walkVisibleTrees(Group& group, Fn&& visit) -> void
+    {
+        for (std::size_t i {}; i < group.elements.size(); ++i)
+            if (!asElement(group.elements[i]).hasParent())
+                walkVisibleSubtree(group, i, visit);
+    }
+
+    // Topmost visible element under the mouse: highest group first, then reverse draw order
+    // (the last element drawn is on top). Returns nullptr if nothing is hit.
+    template <typename Groups>
+    auto findTopmostHit(Groups& groups, const SDL_FPoint& mousePos) -> const UIElement*
+    {
+        for (auto& [key, group] : groups | std::views::reverse)
+        {
+            if (!group.visible) continue;
+
+            std::vector<const UIElement*> drawn {};
+            walkVisibleTrees(group, [&drawn](const UIElement& el) { drawn.push_back(&el); });
+
+            for (const auto* el : drawn | std::views::reverse)
+            {
+                const bool hit { std::visit([&](const auto& element)
+                    { return Collision::checkMouseHit(mousePos, element.getCollider()); }, *el) };
+                if (hit) return el;
+            }
+        }
+        return nullptr;
+    }
 }
 
 auto UIManager::renderGroups(SDL_Renderer* renderer) const -> void
@@ -39,11 +70,7 @@ auto UIManager::renderGroups(SDL_Renderer* renderer) const -> void
     for (const auto& [name, group] : m_groups)
     {
         if(!group.visible) continue;
-        for (std::size_t i {}; i < group.elements.size(); ++i)
-        {
-            if(!asElement(group.elements[i]).getParent()) // roots only; renderTree draws the rest
-                renderTree(group, i, renderer);
-        }
+        walkVisibleTrees(group, [renderer](const UIElement& el) { renderElement(el, renderer); });
     }
 }
 
@@ -52,24 +79,26 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
     const SDL_FPoint mousePos{e.x, e.y};
     const bool isDown{e.type == SDL_EVENT_MOUSE_BUTTON_DOWN};
 
-    // highest z first
-    for (auto& [key, group] : m_groups | std::views::reverse)
+    // only the topmost element under the mouse counts as hit; everyone else is told "no hit"
+    // so they can still reset their pressed state on release
+    const UIElement* const topmost { findTopmostHit(std::as_const(m_groups), mousePos) };
+
+    for (auto& [key, group] : m_groups)
     {
         if(!group.visible) continue;
 
         for (auto& el : group.elements)
         {
+            const bool hit { &el == topmost };
             std::visit([&](auto& element)
             {
-                const bool hit{Collision::checkMouseHit(mousePos, element.getCollider())};
                 if(isDown)
                     element.onPress(hit);
                 else
                     element.onRelease(hit);
             }, el);
-    
         }
-    }    
+    }
 }
 
 

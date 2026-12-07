@@ -156,7 +156,6 @@ public:
 private:
     //TODO layout pass: walk each group parent-first and resolve anchor/pivot/offset into m_currentBounds
     //     (roots against the window rect); run at init and on window resize, not every frame
-    auto renderTree(const UIGroup& group, std::size_t index, SDL_Renderer* renderer) const -> void;
 
     std::map<UI::GroupKey, UIGroup> m_groups {};
 };
