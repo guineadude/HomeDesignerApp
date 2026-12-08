@@ -73,7 +73,7 @@ auto App::handleEvent(const SDL_Event& event) -> SDL_AppResult
     //if click, try handle UI
     if(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
         m_uiManager.handleMouseButton(SDL_MouseButtonEvent{event.button});
-    if(event.type == SDL_EVENT_MOUSE_MOTION)
+    else if(event.type == SDL_EVENT_MOUSE_MOTION)
         m_uiManager.handleHover(SDL_MouseMotionEvent{event.motion});
     //handle room scene events
     m_roomScene.handleEvent(event);

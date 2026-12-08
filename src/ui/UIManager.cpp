@@ -25,15 +25,14 @@ namespace
     auto walkVisibleSubtree(Group& group, std::size_t index, Fn&& visit) -> void
     {
         auto& el { group.elements[index] };
-        const auto& base { asElement(el) };
-        if (!base.getStyle().visible) return;
+        const auto& base { asElement(group.elements[index]) };
         // if the element is not visible, we skip it and its entire subtree
+        if (!base.getStyle().visible) return;
 
         // visit the current element before its children to maintain pre-order traversal
         visit(el);
 
         // walk all visible children of this element recursively
-
         for (const auto child : base.getHierarchy().children)
             walkVisibleSubtree(group, child, visit);
     }
@@ -41,10 +40,10 @@ namespace
     template <typename Group, typename Fn>
     auto walkVisibleTrees(Group& group, Fn&& visit) -> void
     {
-        // iterate over all elements in the group
+        //find root elements in the group and walk their visible subtrees
         for (std::size_t i {}; i < group.elements.size(); ++i)
-            if (!asElement(group.elements[i]).hasParent()) // only consider root elements that have no parent (root)
-                walkVisibleSubtree(group, i, visit); // walk the visible subtree starting from this root element
+            if (!asElement(group.elements[i]).hasParent()) 
+                walkVisibleSubtree(group, i, visit); 
 
     }
 
@@ -70,6 +69,27 @@ namespace
         }
         return nullptr;
     }
+
+    template <typename Groups, typename Fn>
+    auto handleTopMostCollision(Groups& groups, const UIElement* topmost, bool flag, Fn&& visit) -> void
+    {        
+        //for each group
+        for (auto& [key, group] : groups)
+        {
+            if(!group.visible) continue;
+
+            for (auto& el : group.elements)
+            {
+                // flag whether this element was hit by the mouse; only the topmost element under the mouse will have hit == true, all others will be false
+                const bool hit { &el == topmost };
+
+                std::visit([&](auto& element)
+                {
+                    visit(element, hit);
+                }, el);
+            }
+        }
+    }
 }
 
 auto UIManager::renderGroups(SDL_Renderer* renderer) const -> void
@@ -88,51 +108,21 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
 
     // only the topmost element under the mouse counts as hit
     const UIElement* const topmost { findTopmostHit(m_groups, mousePos) };
-
-    //for each group
-    for (auto& [key, group] : m_groups)
-    {
-        if(!group.visible) continue;
-
-        for (auto& el : group.elements)
-        {
-            // flag whether this element was hit by the mouse; only the topmost element under the mouse will have hit == true, all others will be false
-            const bool hit { &el == topmost };
-
-            std::visit([&](auto& element)
-            {
-                if(isDown)
-                    element.onPress(hit);
-                else
-                    element.onRelease(hit);
-            }, el);
-        }
-    }
+    handleTopMostCollision(m_groups, topmost, isDown,
+        [](auto& element, bool hit) { hit ? element.onPress(hit) : element.onRelease(hit); });
 }
 
-
+    
 auto UIManager::handleHover(const SDL_MouseMotionEvent& e) -> void
 {
-    if(e.type != SDL_EVENT_MOUSE_MOTION) return;
-    const auto mousePos { HitTest::handleMouseMotion(e) };
-    const auto updateHover = [&mousePos](auto& el)
-    {
-        std::visit([&](auto& element)
-        {
-            element.onHover(Collision::checkMouseHit(mousePos, element.getCollider()));
-        }, el);
-    };
+    const SDL_FPoint mousePos{e.x, e.y};
+    const bool isOver{e.type == SDL_EVENT_MOUSE_MOTION};
 
-    // highest z first
-    for (auto& [key, group] : m_groups | std::views::reverse)
-    {
-        if(!group.visible) continue;
-        
-        for (auto& el : group.elements)
-        {
-            updateHover(el);
-        }
-    }
+    // only the topmost element under the mouse counts as hit
+    const UIElement* const topmost { findTopmostHit(m_groups, mousePos) };
+
+    handleTopMostCollision(m_groups, topmost, isOver,
+        [](auto& element, bool hit) { element.onHover(hit); });
 }
 
 auto UIManager::toggleGroup(const std::string& name) -> void
