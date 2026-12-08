@@ -55,24 +55,31 @@ public:
         throw std::runtime_error("Failed to load thumb texture");
     if(!m_trackTexture.load(renderer, cfg.trackTexturePath))
         throw std::runtime_error("Failed to load track texture");
+
+    //need changes to this class including this
+    Element::setCurrentBounds(m_thumbBounds);
     }
 
     auto render(SDL_Renderer* renderer) const -> void
     {
         renderPart(renderer, m_trackTexture, m_trackSource, m_trackBounds);
-        renderPart(renderer, m_thumbTexture, sourceRectFor(m_state), m_thumbBounds);
+        renderPart(renderer, m_thumbTexture, sourceRectFor(m_state), getCurrentBounds());
     }
 
-    [[nodiscard]] auto getThumbCollider() const -> SDL_FRect { return m_thumbBounds; }
+    [[nodiscard]] auto getThumbCollider() const -> SDL_FRect { return getCurrentBounds(); }
     [[nodiscard]] auto getTrackCollider() const -> SDL_FRect { return m_trackBounds; }
     [[nodiscard]] auto getCollider() const -> SDL_FRect { return m_thumbBounds; }
 
     auto onHover(bool isHovered) -> void
     {
-        // if(!isHovered)
-        //     m_state = ScrollBarState::Normal;
-        // else if(m_state != ScrollBarState::Pressed)
-        //     m_state = ScrollBarState::Hovered;
+        if(!isHovered) {
+            m_state = ScrollBarState::Normal;
+            //UI::Element::revertSize();
+        }
+        else if(m_state != ScrollBarState::Pressed && m_state != ScrollBarState::Hovered) {
+            m_state = ScrollBarState::Hovered;
+            //UI::Element::changeSizeBy(20.0f);
+        }
     }
 
     auto onPress(bool isHit) -> void

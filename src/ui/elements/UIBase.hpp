@@ -32,15 +32,19 @@ namespace UI
         //layout and style getters
         [[nodiscard]] auto getStyle() const -> const Style& { return m_style; }
         [[nodiscard]] auto getLayout() const -> const Layout& { return m_layout; }
-        [[nodiscard]] auto getSize() const -> const SDL_FPoint& { return m_size; }
+        [[nodiscard]] auto getPercentChangedBy() const -> float { return m_percentChangedBy; }
         [[nodiscard]] auto getCurrentBounds() const -> const SDL_FRect& { return m_currentBounds; }
         [[nodiscard]] auto hasParent() const -> bool { return m_hierarchy.parent.has_value(); }
         //hierarchy getters
         [[nodiscard]] auto getHierarchy() const -> const Hierarchy& { return m_hierarchy; }
         [[nodiscard]] auto getIndex() const -> std::size_t { return m_index; }
         //layout and style setters
-        auto setSize(const SDL_FPoint& size) -> void { m_size = size; }
-        auto setCurrentBounds(const SDL_FRect& bounds) -> void { m_currentBounds = bounds; }
+        // bounds given here are the original (unscaled) bounds; any active percent change is reapplied on top
+        auto setCurrentBounds(const SDL_FRect& bounds) -> void {
+            m_currentBounds = bounds;
+            m_originalSize = { bounds.w, bounds.h };
+            applySize();
+        }
         auto setStyle(const Style& style) -> void { m_style = style; }
         auto setLayout(const Layout& layout) -> void { m_layout = layout; }
         //hierarchy setters
@@ -52,17 +56,29 @@ namespace UI
             child.setParent(m_index);
         }
         //layout modifiers
-        auto increaseSizeByScale(const SDL_FPoint& size) -> void {
-             m_currentBounds.w = (m_size.x += size.x);
-             m_currentBounds.h = (m_size.y += size.y);
+        auto changeSizeBy(float percent) -> void {
+            m_percentChangedBy += percent;
+            applySize();
+        }
+        auto revertSize() -> void {
+            m_percentChangedBy = 0.0f;
+            applySize();
         }
 
         protected:
         Style m_style {};
         Layout m_layout {};
-        SDL_FPoint m_size {1.0f};      
+        float m_percentChangedBy {0.0f}; // net percent of the original size the element is currently grown/shrunk by
+        SDL_FPoint m_originalSize {};    // unscaled width/height, captured in setCurrentBounds
         std::size_t m_index {};
-        SDL_FRect m_currentBounds {};  
+        SDL_FRect m_currentBounds {};
         Hierarchy m_hierarchy {};
+
+        private:
+        auto applySize() -> void {
+            const float factor { 1.0f + m_percentChangedBy / 100.0f };
+            m_currentBounds.w = m_originalSize.x * factor;
+            m_currentBounds.h = m_originalSize.y * factor;
+        }
     };
 }

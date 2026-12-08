@@ -109,7 +109,7 @@ auto UIManager::handleMouseButton(const SDL_MouseButtonEvent& e) -> void
     // only the topmost element under the mouse counts as hit
     const UIElement* const topmost { findTopmostHit(m_groups, mousePos) };
     handleTopMostCollision(m_groups, topmost, isDown,
-        [](auto& element, bool hit) { hit ? element.onPress(hit) : element.onRelease(hit); });
+        [isDown](auto& element, bool hit) { if(isDown) element.onPress(hit); else element.onRelease(hit); });
 }
 
     
